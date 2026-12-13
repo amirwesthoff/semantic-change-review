@@ -13,6 +13,10 @@ import sys
 from pathlib import Path
 from io import StringIO
 import pandas as pd
+from dotenv import load_dotenv
+
+# Load .env file for environment variables (e.g., LLM configuration)
+load_dotenv()
 
 # Add src to path for imports
 sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
@@ -545,6 +549,8 @@ def main():
                 st.session_state.before_files = before_files
                 st.session_state.after_files = after_files
                 st.session_state.analysis_started = True
+                # Show immediate feedback on this tab
+                st.success("✓ Analysis started! Check the Results tab for details.")
                 st.rerun()
             else:
                 st.error("Please provide input data")
