@@ -7,7 +7,10 @@ import json
 
 from .comparison import SemanticChangeDetector
 from .validation import RDFValidator, SHACLValidator, ComparisonValidator
+from .validation.competency import CompetencyValidator, create_default_competency_questions
 from .reporting import ReportBuilder
+from .classification.classifier import ChangeClassifier
+from .impact.dependency_analyzer import DependencyAnalyzer
 from .utils import (
     load_graphs_from_directory,
     is_git_repository,
@@ -34,11 +37,23 @@ def cli():
     type=click.Path(),
     help="Output report path (JSON or Markdown)"
 )
+@click.option(
+    "--analyze-dependencies",
+    is_flag=True,
+    help="Analyze dependency impacts (Milestone 2)"
+)
+@click.option(
+    "--validate-competency",
+    is_flag=True,
+    help="Validate competency questions (Milestone 2)"
+)
 def compare_local(
     current_dir: str,
     proposed_dir: str,
     pattern: str,
-    output: Optional[str]
+    output: Optional[str],
+    analyze_dependencies: bool,
+    validate_competency: bool
 ):
     """Compare two local directories containing RDF/OWL/SHACL files."""
     click.echo("Loading graphs...")
@@ -57,11 +72,44 @@ def compare_local(
         
         click.echo(f"Found {len(changes)} changes")
         
+        # M2: Classify changes
+        click.echo("Classifying changes...")
+        classifier = ChangeClassifier()
+        classification_result = classifier.classify(changes)
+        
         # Validate both versions
         click.echo("Validating graphs...")
         validator = RDFValidator()
         current_valid = validator.validate_syntax(current_graph)
         proposed_valid = validator.validate_syntax(proposed_graph)
+        
+        # M2: Analyze dependencies if requested
+        dependency_impact = None
+        if analyze_dependencies:
+            click.echo("Analyzing dependencies...")
+            analyzer = DependencyAnalyzer()
+            current_deps = analyzer.analyze_dependencies(current_graph)
+            
+            # Find changed resource URIs
+            changed_resources = {str(c.affected_resource) for c in changes}
+            if changed_resources:
+                dependency_impact = analyzer.analyze_impact(
+                    current_deps, changed_resources
+                )
+                if dependency_impact:
+                    for resource, affected in dependency_impact.items():
+                        click.echo(f"  {resource} impacts {len(affected)} dependents")
+        
+        # M2: Validate competency questions if requested
+        competency_results = None
+        if validate_competency:
+            click.echo("Validating competency questions...")
+            comp_validator = CompetencyValidator()
+            questions = create_default_competency_questions("http://example.org/")
+            comp_validator.add_questions(questions)
+            competency_results = comp_validator.validate(proposed_graph)
+            comp_summary = comp_validator.get_summary(competency_results)
+            click.echo(f"  Competency: {comp_summary['passed']}/{comp_summary['total']} passed")
         
         # Build report
         report = ReportBuilder("Local Directory Comparison")
@@ -69,15 +117,9 @@ def compare_local(
         report.add_changes(changes)
         report.add_validation_results([current_valid], [proposed_valid])
         
-        # Determine classification
-        if len(changes) == 0:
-            classification = "low-risk"
-        elif any(c.requires_investigation for c in changes):
-            classification = "specialist"
-        else:
-            classification = "standard"
+        # Set review classification from M2 classifier
+        report.set_review_classification(classification_result.classification.value)
         
-        report.set_review_classification(classification)
         final_report = report.build()
         
         # Display results
@@ -92,7 +134,13 @@ def compare_local(
                 click.echo(f"  Details: {change.technical_explanation}")
         
         click.echo("\n" + "="*60)
-        click.echo(f"Classification: {classification}")
+        click.echo(f"Classification: {classification_result.classification.value}")
+        click.echo(f"Priority: {classification_result.priority}/10")
+        click.echo(f"Rationale: {classification_result.rationale}")
+        if classification_result.recommendations:
+            click.echo("Recommendations:")
+            for rec in classification_result.recommendations:
+                click.echo(f"  - {rec}")
         click.echo("="*60)
         
         # Save report if output specified

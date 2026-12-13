@@ -1,0 +1,86 @@
+@prefix sr: <http://example.org/semantic-review/> .
+@prefix risk: <http://example.org/risk/> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+
+# Explicit dependency declarations for the risk ontology
+# These define business logic dependencies between concepts
+
+# Risk depends on Asset (a risk must affect something)
+risk:Risk sr:dependsOn risk:Asset ;
+    sr:dependencyReason "A Risk must specify what it affects" .
+
+# Asset depends on Risk (an asset is valuable because risks affect it)
+risk:Asset sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Asset value is determined by associated risks" .
+
+# Risk depends on Threat (risks are created by threats)
+risk:Risk sr:dependsOn risk:Threat ;
+    sr:dependencyReason "A risk manifests when a threat exploits a vulnerability" .
+
+# Threat depends on Vulnerability (threats need vulnerabilities to exploit)
+risk:Threat sr:dependsOn risk:Vulnerability ;
+    sr:dependencyReason "Threats become actual risks when vulnerabilities exist" .
+
+# Vulnerability depends on Asset (vulnerabilities are found in assets)
+risk:Vulnerability sr:dependsOn risk:Asset ;
+    sr:dependencyReason "Vulnerabilities are properties of specific assets" .
+
+# Treatment depends on Risk (controls/treatments must address risks)
+risk:Treatment sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Treatments are specific responses to identified risks" .
+
+# RiskOwner has accountability for Risk
+risk:RiskOwner sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Risk owners are accountable for specific risks" .
+
+# RiskOwner depends on Organization
+risk:RiskOwner sr:dependsOn risk:Organization ;
+    sr:dependencyReason "Risk owners belong to organizational units" .
+
+# OperationalRisk depends on Risk (subclass)
+risk:OperationalRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Operational risks are specialized types of risks" .
+
+# StrategicRisk depends on Risk (subclass)
+risk:StrategicRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Strategic risks are specialized types of risks" .
+
+# ComplianceRisk depends on Risk (subclass)
+risk:ComplianceRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Compliance risks are specialized types of risks" .
+
+# CyberSecurityRisk depends on Risk (subclass)
+risk:CyberSecurityRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Cyber security risks are specialized types of risks" .
+
+# HighRisk depends on Risk (subclass)
+risk:HighRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Risk severity classification" .
+
+# MediumRisk depends on Risk (subclass)
+risk:MediumRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Risk severity classification" .
+
+# LowRisk depends on Risk (subclass)
+risk:LowRisk sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Risk severity classification" .
+
+# ProactiveMonitoring depends on Risk
+risk:ProactiveMonitoring sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Monitoring is applied to identify risks early" .
+
+# IncidentResponse depends on Risk
+risk:IncidentResponse sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Incident response procedures handle risk events" .
+
+# RiskAssessment depends on Risk, Threat, Vulnerability
+risk:RiskAssessment sr:dependsOn risk:Risk ;
+    sr:dependencyReason "Risk assessments evaluate risks" .
+
+risk:RiskAssessment sr:dependsOn risk:Threat ;
+    sr:dependencyReason "Risk assessments evaluate threats" .
+
+risk:RiskAssessment sr:dependsOn risk:Vulnerability ;
+    sr:dependencyReason "Risk assessments evaluate vulnerabilities" .
