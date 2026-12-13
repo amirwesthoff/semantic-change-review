@@ -189,13 +189,19 @@ semantic-change-review/
   - 50% code coverage (84% in classifier, 61% in analyzer, 58% in competency)
   - Comprehensive integration with M1 components
 
-### 📋 Planned (Milestones 3-5)
+## ✅ Milestone 3: LLM Explanation (COMPLETE)
 
-**Milestone 3: LLM Explanation**
-- LLM provider abstraction (OpenAI, Anthropic, OpenAI-compatible)
-- Structured prompt construction
-- Business-readable explanations
-- Deterministic fallback
+LLM-based explanation generation with multi-provider support is fully implemented and tested. See [MILESTONE_3_SUMMARY.md](MILESTONE_3_SUMMARY.md) for detailed completion report.
+
+**New Features**:
+- **Provider Abstraction**: OpenAI, Anthropic, OpenAI-compatible backends (Ollama, Groq, local LLMs)
+- **PromptBuilder**: Structured prompt construction from M2 analysis results
+- **ResponseValidator**: Safety-first validation with dangerous pattern detection
+- **LLMExplainer**: Main orchestrator with automatic fallback to template-based explanations
+- **CLI Integration**: `--explain` flag for explanation generation
+- **Comprehensive Testing**: 44 tests with 41 passing + 3 skipped for optional deps
+
+### 📋 Planned (Milestones 4-5)
 
 **Milestone 4: Web Interface**
 - Streamlit dashboard
@@ -336,9 +342,9 @@ This PoC demonstrates the concept and is ready for:
 ## Roadmap
 
 - **Milestone 1 (COMPLETE)**: Deterministic analysis foundation ✅
-- **Milestone 2 (In Design)**: Impact and dependency analysis
-- **Milestone 3 (In Design)**: LLM-assisted explanations
+- **Milestone 2 (COMPLETE)**: Impact and dependency analysis ✅
+- **Milestone 3 (COMPLETE)**: LLM-assisted explanations ✅
 - **Milestone 4 (In Design)**: Web dashboard interface
 - **Milestone 5 (In Design)**: GitHub Actions integration
 
-See [MILESTONE_1_SUMMARY.md](MILESTONE_1_SUMMARY.md) for detailed progress and [docs/](docs/) for comprehensive guides.
+See [MILESTONE_1_SUMMARY.md](MILESTONE_1_SUMMARY.md), [MILESTONE_2_SUMMARY.md](MILESTONE_2_SUMMARY.md), and [MILESTONE_3_SUMMARY.md](MILESTONE_3_SUMMARY.md) for detailed progress and [docs/](docs/) for comprehensive guides.
