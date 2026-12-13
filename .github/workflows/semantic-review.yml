@@ -1,0 +1,182 @@
+name: Semantic Change Review
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+    paths:
+      - '**.ttl'
+      - '**.rdf'
+      - '**.owl'
+      - '**.xml'
+  workflow_dispatch:
+
+permissions:
+  pull-requests: write
+  checks: write
+  contents: read
+  actions: read
+
+jobs:
+  semantic-review:
+    runs-on: ubuntu-latest
+    name: Analyze Semantic Changes
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Python
+        uses: actions/setup-python@v4
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e .
+
+      - name: Detect changes
+        id: detect
+        run: |
+          python -m semantic_review.cli detect-pr-changes \
+            --before origin/${{ github.base_ref }} \
+            --after HEAD \
+            --output /tmp/changes.json
+          
+          if [ -f /tmp/changes.json ]; then
+            echo "has_changes=true" >> $GITHUB_OUTPUT
+            echo "changes_file=/tmp/changes.json" >> $GITHUB_OUTPUT
+          else
+            echo "has_changes=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Analyze changes
+        if: steps.detect.outputs.has_changes == 'true'
+        id: analyze
+        run: |
+          python -m semantic_review.cli analyze-pr \
+            --changes /tmp/changes.json \
+            --output /tmp/analysis.json \
+            --format json
+
+      - name: Generate report
+        if: steps.detect.outputs.has_changes == 'true'
+        id: report
+        run: |
+          python -m semantic_review.cli generate-pr-report \
+            --analysis /tmp/analysis.json \
+            --output /tmp/report.md \
+            --format markdown
+
+      - name: Comment on PR
+        if: steps.detect.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const report = fs.readFileSync('/tmp/report.md', 'utf8');
+            
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: report
+            });
+
+      - name: Set status check
+        if: steps.detect.outputs.has_changes == 'true'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            const analysis = JSON.parse(fs.readFileSync('/tmp/analysis.json', 'utf8'));
+            
+            const severity = analysis.summary?.max_severity || 'low';
+            const riskLevel = analysis.summary?.risk_level || 'low';
+            
+            const conclusion = (riskLevel === 'blocked' || severity === 'breaking') ? 'failure' : 'success';
+            const status = `Semantic changes detected: ${severity} severity, ${riskLevel} risk`;
+            
+            github.rest.checks.create({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              name: 'Semantic Change Review',
+              head_sha: context.payload.pull_request.head.sha,
+              status: 'completed',
+              conclusion: conclusion,
+              output: {
+                title: 'Semantic Change Analysis',
+                summary: status,
+                text: 'Check the PR comment for detailed analysis.'
+              }
+            });
+
+      - name: Upload analysis artifact
+        if: always() && steps.detect.outputs.has_changes == 'true'
+        uses: actions/upload-artifact@v3
+        with:
+          name: semantic-analysis
+          path: |
+            /tmp/changes.json
+            /tmp/analysis.json
+            /tmp/report.md
+          retention-days: 30
+
+      - name: Create issue for blocked changes
+        if: always() && steps.analyze.outcome == 'success'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('fs');
+            if (!fs.existsSync('/tmp/analysis.json')) return;
+            
+            const analysis = JSON.parse(fs.readFileSync('/tmp/analysis.json', 'utf8'));
+            const riskLevel = analysis.summary?.risk_level;
+            
+            if (riskLevel === 'blocked') {
+              const title = `Blocked semantic changes in PR #${{ github.event.pull_request.number }}`;
+              const body = `Semantic change review detected blocked-level changes that require manual review.\n\n` +
+                           `See PR #${{ github.event.pull_request.number }} for details.`;
+              
+              github.rest.issues.create({
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                title: title,
+                body: body,
+                labels: ['semantic-review', 'blocked-changes']
+              });
+            }
+
+  notify-on-no-changes:
+    runs-on: ubuntu-latest
+    name: Check for RDF changes
+    
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Detect RDF files
+        id: detect
+        run: |
+          if git diff origin/${{ github.base_ref }}...HEAD --name-only | grep -E '\.(ttl|rdf|owl)$'; then
+            echo "has_rdf_changes=true" >> $GITHUB_OUTPUT
+          else
+            echo "has_rdf_changes=false" >> $GITHUB_OUTPUT
+          fi
+
+      - name: Comment if no RDF changes
+        if: steps.detect.outputs.has_rdf_changes == 'false'
+        uses: actions/github-script@v7
+        with:
+          script: |
+            github.rest.issues.createComment({
+              issue_number: context.issue.number,
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              body: '✅ No RDF/OWL/SHACL changes detected in this PR.'
+            });

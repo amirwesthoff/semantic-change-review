@@ -6,6 +6,7 @@ from typing import Optional
 import json
 import os
 from dotenv import load_dotenv
+import subprocess
 
 from .comparison import SemanticChangeDetector
 from .validation import RDFValidator, SHACLValidator, ComparisonValidator
@@ -378,6 +379,84 @@ def scenario(scenario_name: str):
     # For now, just show placeholder
     click.echo("Scenario demonstration not yet implemented.")
     click.echo("Will be available after example scenarios are created.")
+
+
+# Milestone 5: GitHub Integration Commands
+
+@cli.command()
+@click.option("--before", required=True, help="Git ref to compare from (e.g., main)")
+@click.option("--after", required=True, help="Git ref to compare to (e.g., HEAD)")
+@click.option("--output", type=click.Path(), help="Output JSON file for changes")
+def detect_pr_changes(before: str, after: str, output: Optional[str]):
+    """Detect RDF/OWL file changes between git revisions."""
+    from .github_cli import get_git_diff
+    
+    try:
+        changes = get_git_diff(before, after)
+        
+        if output:
+            Path(output).parent.mkdir(parents=True, exist_ok=True)
+            with open(output, 'w') as f:
+                json.dump(changes, f, indent=2)
+            click.echo(f"Changes saved to {output}")
+        else:
+            click.echo(json.dumps(changes, indent=2))
+            
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
+        raise click.Exit(1)
+
+
+@cli.command()
+@click.option("--before", required=True, help="Git ref to compare from (e.g., origin/main)")
+@click.option("--after", required=True, help="Git ref to compare to (e.g., HEAD)")
+@click.option("--output", type=click.Path(), help="Output JSON file for analysis")
+@click.option("--explain", is_flag=True, help="Generate LLM explanations")
+def analyze_pr(before: str, after: str, output: Optional[str], explain: bool):
+    """Analyze semantic changes in a PR."""
+    from .github_cli import analyze_pr_changes
+    
+    try:
+        analysis = analyze_pr_changes(before, after, explain)
+        
+        if output:
+            Path(output).parent.mkdir(parents=True, exist_ok=True)
+            with open(output, 'w') as f:
+                json.dump(analysis, f, indent=2)
+            click.echo(f"Analysis saved to {output}")
+        else:
+            click.echo(json.dumps(analysis, indent=2))
+            
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
+        raise click.Exit(1)
+
+
+@cli.command()
+@click.option("--analysis", required=True, type=click.Path(exists=True), 
+              help="Analysis JSON file")
+@click.option("--output", type=click.Path(), help="Output markdown file")
+def generate_pr_report(analysis: str, output: Optional[str]):
+    """Generate a markdown report from PR analysis."""
+    from .github_cli import generate_pr_comment
+    
+    try:
+        with open(analysis, 'r') as f:
+            analysis_data = json.load(f)
+        
+        report = generate_pr_comment(analysis_data)
+        
+        if output:
+            Path(output).parent.mkdir(parents=True, exist_ok=True)
+            with open(output, 'w') as f:
+                f.write(report)
+            click.echo(f"Report saved to {output}")
+        else:
+            click.echo(report)
+            
+    except Exception as e:
+        click.echo(f"Error: {e}", err=True)
+        raise click.Exit(1)
 
 
 def main():
