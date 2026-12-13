@@ -4,6 +4,8 @@ import click
 from pathlib import Path
 from typing import Optional
 import json
+import os
+from dotenv import load_dotenv
 
 from .comparison import SemanticChangeDetector
 from .validation import RDFValidator, SHACLValidator, ComparisonValidator
@@ -11,11 +13,15 @@ from .validation.competency import CompetencyValidator, create_default_competenc
 from .reporting import ReportBuilder
 from .classification.classifier import ChangeClassifier
 from .impact.dependency_analyzer import DependencyAnalyzer
+from .explanation import LLMExplainer, LLMConfig, create_provider
 from .utils import (
     load_graphs_from_directory,
     is_git_repository,
     compare_git_revisions,
 )
+
+# Load .env file if it exists
+load_dotenv()
 
 
 @click.group()
@@ -47,16 +53,23 @@ def cli():
     is_flag=True,
     help="Validate competency questions (Milestone 2)"
 )
+@click.option(
+    "--explain",
+    is_flag=True,
+    help="Generate LLM-based explanation (Milestone 3)"
+)
 def compare_local(
     current_dir: str,
     proposed_dir: str,
     pattern: str,
     output: Optional[str],
     analyze_dependencies: bool,
-    validate_competency: bool
+    validate_competency: bool,
+    explain: bool
 ):
     """Compare two local directories containing RDF/OWL/SHACL files."""
     click.echo("Loading graphs...")
+
     
     try:
         current_graph = load_graphs_from_directory(current_dir, pattern)
@@ -117,10 +130,73 @@ def compare_local(
         report.add_changes(changes)
         report.add_validation_results([current_valid], [proposed_valid])
         
-        # Set review classification from M2 classifier
-        report.set_review_classification(classification_result.classification.value)
-        
-        final_report = report.build()
+        # M3: Generate LLM explanation if requested
+        explanation = None
+        if explain:
+            click.echo("Generating explanation...")
+            
+            # Try to load LLM configuration
+            llm_config = LLMConfig.from_env()
+            if llm_config:
+                try:
+                    provider = create_provider(llm_config)
+                    explainer = LLMExplainer(provider)
+                    
+                    # Prepare report data for explanation
+                    report_data = {
+                        "changes": [
+                            {
+                                "id": c.id,
+                                "category": c.category.value,
+                                "technical_explanation": c.technical_explanation,
+                                "affected_resource_label": c.affected_resource_label or str(c.affected_resource)
+                            }
+                            for c in changes
+                        ],
+                        "classification_result": {
+                            "classification": classification_result.classification.value,
+                            "priority": classification_result.priority,
+                            "requires_approval": classification_result.requires_approval
+                        },
+                        "validation_results": {
+                            "current": {k: {"status": v.status.value} for k, v in current_valid.results.items()} if hasattr(current_valid, 'results') else {},
+                            "proposed": {k: {"status": v.status.value} for k, v in proposed_valid.results.items()} if hasattr(proposed_valid, 'results') else {}
+                        },
+                        "dependency_impact": dependency_impact
+                    }
+                    
+                    explanation = explainer.explain(
+                        report_data,
+                        use_llm=True,
+                        include_validation=True,
+                        include_dependencies=analyze_dependencies
+                    )
+                    click.echo("Explanation generated successfully")
+                except Exception as e:
+                    click.echo(f"Warning: Could not generate LLM explanation: {e}", err=True)
+            else:
+                # Use fallback explanation generation
+                explainer = LLMExplainer()
+                
+                report_data = {
+                    "changes": [
+                        {
+                            "id": c.id,
+                            "category": c.category.value,
+                            "technical_explanation": c.technical_explanation,
+                            "affected_resource_label": c.affected_resource_label or str(c.affected_resource)
+                        }
+                        for c in changes
+                    ],
+                    "classification_result": {
+                        "classification": classification_result.classification.value,
+                        "priority": classification_result.priority,
+                        "requires_approval": classification_result.requires_approval
+                    }
+                }
+                
+                explanation = explainer.explain(report_data, use_llm=False)
+                click.echo("Template-based explanation generated (configure .env for LLM)")
         
         # Display results
         click.echo("\n" + "="*60)
@@ -142,6 +218,14 @@ def compare_local(
             for rec in classification_result.recommendations:
                 click.echo(f"  - {rec}")
         click.echo("="*60)
+        
+        # Display explanation if generated
+        if explanation:
+            click.echo("\n" + "="*60)
+            click.echo("EXPLANATION")
+            click.echo("="*60)
+            click.echo(explanation)
+            click.echo("="*60)
         
         # Save report if output specified
         if output:
