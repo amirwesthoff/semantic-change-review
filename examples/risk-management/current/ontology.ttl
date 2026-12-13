@@ -1,0 +1,180 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rm: <http://example.org/risk-management/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+@prefix dcterms: <http://purl.org/dc/terms/> .
+
+# Risk Management Ontology
+<http://example.org/risk-management/> a owl:Ontology ;
+    dcterms:title "Risk Management Ontology"@en ;
+    dcterms:description "An ontology for managing risks, assets, threats, and vulnerabilities."@en ;
+    dcterms:issued "2024-01-01"^^xsd:date ;
+    owl:versionInfo "1.0.0" ;
+    dcterms:creator "Example Organization" .
+
+# Top-level class
+rm:RiskConcept a owl:Class ;
+    rdfs:label "Risk Concept"@en ;
+    rdfs:comment "Base class for risk management concepts"@en ;
+    owl:disjointWith rm:NonRiskConcept .
+
+rm:NonRiskConcept a owl:Class ;
+    rdfs:label "Non-Risk Concept"@en ;
+    rdfs:comment "Base class for supporting concepts"@en .
+
+# Risk-related classes
+rm:Risk a owl:Class ;
+    rdfs:subClassOf rm:RiskConcept ;
+    rdfs:label "Risk"@en ;
+    rdfs:comment "A potential negative event or outcome that could impact business objectives."@en .
+
+rm:Asset a owl:Class ;
+    rdfs:subClassOf rm:NonRiskConcept ;
+    rdfs:label "Asset"@en ;
+    rdfs:comment "A resource of value that requires protection."@en .
+
+rm:Threat a owl:Class ;
+    rdfs:subClassOf rm:RiskConcept ;
+    rdfs:label "Threat"@en ;
+    rdfs:comment "A potential source of harm or malicious action."@en .
+
+rm:Vulnerability a owl:Class ;
+    rdfs:subClassOf rm:RiskConcept ;
+    rdfs:label "Vulnerability"@en ;
+    rdfs:comment "A weakness or gap that could be exploited."@en .
+
+rm:Incident a owl:Class ;
+    rdfs:subClassOf rm:RiskConcept ;
+    rdfs:label "Incident"@en ;
+    rdfs:comment "An occurrence of a risk or threat."@en .
+
+rm:RiskTreatment a owl:Class ;
+    rdfs:subClassOf rm:NonRiskConcept ;
+    rdfs:label "Risk Treatment"@en ;
+    rdfs:comment "A mitigation or control strategy for a risk."@en .
+
+rm:Person a owl:Class ;
+    rdfs:subClassOf rm:NonRiskConcept ;
+    rdfs:label "Person"@en ;
+    rdfs:comment "An individual involved in risk management."@en .
+
+rm:Engagement a owl:Class ;
+    rdfs:subClassOf rm:NonRiskConcept ;
+    rdfs:label "Engagement"@en ;
+    rdfs:comment "A stakeholder engagement or communication activity."@en .
+
+# Class hierarchy for risk treatment
+rm:Mitigation a owl:Class ;
+    rdfs:subClassOf rm:RiskTreatment ;
+    rdfs:label "Mitigation"@en ;
+    rdfs:comment "Actions taken to reduce the likelihood or impact of a risk."@en .
+
+rm:Avoidance a owl:Class ;
+    rdfs:subClassOf rm:RiskTreatment ;
+    rdfs:label "Avoidance"@en ;
+    rdfs:comment "Decisions or actions to avoid exposure to a risk."@en .
+
+rm:Acceptance a owl:Class ;
+    rdfs:subClassOf rm:RiskTreatment ;
+    rdfs:label "Acceptance"@en ;
+    rdfs:comment "Deliberate decision to accept a risk."@en .
+
+# Properties: Domain and Range
+rm:hasOwner a owl:ObjectProperty ;
+    rdfs:label "has owner"@en ;
+    rdfs:comment "Links a risk or asset to its responsible person."@en ;
+    rdfs:domain rm:RiskConcept, rm:Asset ;
+    rdfs:range rm:Person ;
+    rdfs:subPropertyOf rdfs:member .
+
+rm:hasThreat a owl:ObjectProperty ;
+    rdfs:label "has threat"@en ;
+    rdfs:comment "Links a risk to a potential threat."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range rm:Threat .
+
+rm:hasVulnerability a owl:ObjectProperty ;
+    rdfs:label "has vulnerability"@en ;
+    rdfs:comment "Links a risk to a vulnerability that could be exploited."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range rm:Vulnerability .
+
+rm:affectsAsset a owl:ObjectProperty ;
+    rdfs:label "affects asset"@en ;
+    rdfs:comment "Links a risk or threat to an impacted asset."@en ;
+    rdfs:domain rm:Risk, rm:Threat ;
+    rdfs:range rm:Asset .
+
+rm:hasTreatment a owl:ObjectProperty ;
+    rdfs:label "has treatment"@en ;
+    rdfs:comment "Links a risk to a treatment strategy."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range rm:RiskTreatment .
+
+rm:resultedInIncident a owl:ObjectProperty ;
+    rdfs:label "resulted in incident"@en ;
+    rdfs:comment "Links a risk or threat to an incident."@en ;
+    rdfs:domain rm:Risk, rm:Threat ;
+    rdfs:range rm:Incident .
+
+rm:communicatedVia a owl:ObjectProperty ;
+    rdfs:label "communicated via"@en ;
+    rdfs:comment "Links a risk or treatment to an engagement."@en ;
+    rdfs:domain rm:Risk, rm:RiskTreatment ;
+    rdfs:range rm:Engagement .
+
+# Datatype properties
+rm:riskLevel a owl:DatatypeProperty ;
+    rdfs:label "risk level"@en ;
+    rdfs:comment "Severity level of a risk (1-5 scale)."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range xsd:integer .
+
+rm:probability a owl:DatatypeProperty ;
+    rdfs:label "probability"@en ;
+    rdfs:comment "Likelihood of a risk occurring (0.0-1.0)."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range xsd:float ;
+    owl:equivalentProperty rm:likelihood .
+
+rm:likelihood a owl:DatatypeProperty ;
+    rdfs:label "likelihood"@en ;
+    rdfs:comment "Probability that a risk will occur."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range xsd:float .
+
+rm:impact a owl:DatatypeProperty ;
+    rdfs:label "impact"@en ;
+    rdfs:comment "Potential severity of consequences (0.0-1.0)."@en ;
+    rdfs:domain rm:Risk ;
+    rdfs:range xsd:float .
+
+rm:description a owl:DatatypeProperty ;
+    rdfs:label "description"@en ;
+    rdfs:comment "Free-text description of a concept."@en ;
+    rdfs:domain rdfs:Resource ;
+    rdfs:range xsd:string ;
+    owl:equivalentProperty rdfs:comment .
+
+# OWL restrictions on Risk
+rm:Risk owl:hasKey (rm:hasOwner) .
+
+# Cardinality constraints for Risk
+[] a owl:Restriction ;
+    owl:onProperty rm:hasOwner ;
+    owl:minCardinality 1 ;
+    owl:onClass rm:Risk .
+
+[] a owl:Restriction ;
+    owl:onProperty rm:hasThreat ;
+    owl:minCardinality 1 ;
+    owl:onClass rm:Risk .
+
+[] a owl:Restriction ;
+    owl:onProperty rm:hasTreatment ;
+    owl:minCardinality 0 ;
+    owl:maxCardinality 5 ;
+    owl:onClass rm:Risk .

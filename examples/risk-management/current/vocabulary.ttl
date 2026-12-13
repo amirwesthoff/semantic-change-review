@@ -1,0 +1,132 @@
+@prefix skos: <http://www.w3.org/2004/02/skos/core#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rm: <http://example.org/risk-management/> .
+@prefix dcat: <http://www.w3.org/ns/dcat#> .
+
+# Risk Management Vocabulary
+rm:RiskVocabulary a skos:ConceptScheme ;
+    skos:prefLabel "Risk Management Vocabulary"@en ;
+    skos:definition "A controlled vocabulary for risk management concepts and categories."@en ;
+    skos:hasTopConcept rm:HighRisk, rm:MediumRisk, rm:LowRisk ;
+    skos:hasTopConcept rm:OperationalRisk, rm:StrategicRisk, rm:FinancialRisk ;
+    skos:hasTopConcept rm:InternalThreat, rm:ExternalThreat .
+
+# Risk Severity Scale
+rm:HighRisk a skos:Concept ;
+    skos:prefLabel "High Risk"@en ;
+    skos:altLabel "Critical"@en ;
+    skos:definition "Risk with significant impact and/or high probability."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:notation "5" ;
+    skos:topConceptOf rm:RiskVocabulary .
+
+rm:MediumRisk a skos:Concept ;
+    skos:prefLabel "Medium Risk"@en ;
+    skos:altLabel "Important"@en ;
+    skos:definition "Risk with moderate impact and/or moderate probability."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:notation "3" ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:narrower rm:LowRisk ;
+    skos:narrower rm:HighRisk .
+
+rm:LowRisk a skos:Concept ;
+    skos:prefLabel "Low Risk"@en ;
+    skos:altLabel "Minor"@en ;
+    skos:definition "Risk with minimal impact and/or low probability."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:notation "1" ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:broader rm:MediumRisk .
+
+# Risk Categories
+rm:OperationalRisk a skos:Concept ;
+    skos:prefLabel "Operational Risk"@en ;
+    skos:definition "Risk arising from internal processes, people, systems or events."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:related rm:StrategicRisk ;
+    skos:narrower rm:ProcessRisk, rm:SystemsRisk, rm:PeopleSafetRisk .
+
+rm:StrategicRisk a skos:Concept ;
+    skos:prefLabel "Strategic Risk"@en ;
+    skos:definition "Risk arising from business strategy or market conditions."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:related rm:OperationalRisk ;
+    skos:narrower rm:MarketRisk, rm:ComplianceRisk .
+
+rm:FinancialRisk a skos:Concept ;
+    skos:prefLabel "Financial Risk"@en ;
+    skos:definition "Risk involving financial loss or uncertainty."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:narrower rm:CreditRisk, rm:LiquidityRisk .
+
+# Risk Categories - Narrower concepts
+rm:ProcessRisk a skos:Concept ;
+    skos:prefLabel "Process Risk"@en ;
+    skos:definition "Risk from failures in business processes."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:OperationalRisk .
+
+rm:SystemsRisk a skos:Concept ;
+    skos:prefLabel "Systems Risk"@en ;
+    skos:definition "Risk from IT systems failures or inadequacies."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:OperationalRisk .
+
+rm:PeopleSafetyRisk a skos:Concept ;
+    skos:prefLabel "People and Safety Risk"@en ;
+    skos:altLabel "Human Risk"@en ;
+    skos:definition "Risk involving health, safety and wellbeing of people."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:OperationalRisk .
+
+rm:MarketRisk a skos:Concept ;
+    skos:prefLabel "Market Risk"@en ;
+    skos:definition "Risk from adverse changes in market conditions."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:StrategicRisk .
+
+rm:ComplianceRisk a skos:Concept ;
+    skos:prefLabel "Compliance Risk"@en ;
+    skos:definition "Risk from non-compliance with laws and regulations."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:StrategicRisk .
+
+rm:CreditRisk a skos:Concept ;
+    skos:prefLabel "Credit Risk"@en ;
+    skos:definition "Risk of loss from counterparty default."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:FinancialRisk .
+
+rm:LiquidityRisk a skos:Concept ;
+    skos:prefLabel "Liquidity Risk"@en ;
+    skos:definition "Risk of unable to meet short-term obligations."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:broader rm:FinancialRisk .
+
+# Threat Types
+rm:InternalThreat a skos:Concept ;
+    skos:prefLabel "Internal Threat"@en ;
+    skos:definition "Threat originating from within the organization."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:related rm:ExternalThreat .
+
+rm:ExternalThreat a skos:Concept ;
+    skos:prefLabel "External Threat"@en ;
+    skos:definition "Threat originating from outside the organization."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:topConceptOf rm:RiskVocabulary ;
+    skos:related rm:InternalThreat .
+
+# Deprecated concept (for scenario demonstration)
+rm:LegacyRisk a skos:Concept ;
+    skos:prefLabel "Legacy Risk"@en ;
+    skos:altLabel "Obsolete Risk"@en ;
+    skos:definition "Risk category that is no longer used."@en ;
+    skos:inScheme rm:RiskVocabulary ;
+    skos:deprecated true ;
+    skos:replacedBy rm:OperationalRisk .

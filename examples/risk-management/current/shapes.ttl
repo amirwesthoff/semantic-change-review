@@ -1,0 +1,168 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix owl: <http://www.w3.org/2002/07/owl#> .
+@prefix sh: <http://www.w3.org/ns/shacl#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rm: <http://example.org/risk-management/> .
+
+# SHACL Shapes for Risk Management
+
+# Risk Shape: Validates instances of Risk class
+rm:RiskShape a sh:NodeShape ;
+    sh:targetClass rm:Risk ;
+    sh:closed false ;
+    sh:property [
+        sh:path rm:hasOwner ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class rm:Person ;
+        sh:name "Risk Owner" ;
+        sh:description "Every risk must have exactly one owner."@en ;
+    ] ;
+    sh:property [
+        sh:path rm:hasThreat ;
+        sh:minCount 1 ;
+        sh:class rm:Threat ;
+        sh:name "Risk Threat" ;
+        sh:description "A risk must have at least one threat."@en ;
+    ] ;
+    sh:property [
+        sh:path rm:hasVulnerability ;
+        sh:minCount 0 ;
+        sh:maxCount 10 ;
+        sh:class rm:Vulnerability ;
+        sh:name "Risk Vulnerability" ;
+        sh:description "A risk can have multiple vulnerabilities (max 10)."@en ;
+    ] ;
+    sh:property [
+        sh:path rm:affectsAsset ;
+        sh:minCount 1 ;
+        sh:class rm:Asset ;
+        sh:name "Affected Asset" ;
+        sh:description "A risk must affect at least one asset."@en ;
+    ] ;
+    sh:property [
+        sh:path rm:riskLevel ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:integer ;
+        sh:minInclusive 1 ;
+        sh:maxInclusive 5 ;
+        sh:name "Risk Level" ;
+        sh:description "Risk level must be an integer from 1 to 5."@en ;
+    ] ;
+    sh:property [
+        sh:path rm:probability ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:float ;
+        sh:minInclusive 0.0 ;
+        sh:maxInclusive 1.0 ;
+        sh:name "Risk Probability" ;
+        sh:description "Probability must be a decimal from 0.0 to 1.0 if present."@en ;
+    ] .
+
+# Asset Shape: Validates instances of Asset class
+rm:AssetShape a sh:NodeShape ;
+    sh:targetClass rm:Asset ;
+    sh:property [
+        sh:path rm:hasOwner ;
+        sh:minCount 1 ;
+        sh:maxCount 1 ;
+        sh:class rm:Person ;
+        sh:name "Asset Owner" ;
+        sh:description "Every asset must have exactly one owner."@en ;
+    ] ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Label" ;
+        sh:description "Asset must have at least one label."@en ;
+    ] .
+
+# Threat Shape: Validates instances of Threat class
+rm:ThreatShape a sh:NodeShape ;
+    sh:targetClass rm:Threat ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Label" ;
+        sh:description "Threat must have at least one label."@en ;
+    ] ;
+    sh:property [
+        sh:path rdfs:comment ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Comment" ;
+        sh:description "Threat can have an optional comment."@en ;
+    ] .
+
+# Vulnerability Shape: Validates instances of Vulnerability class
+rm:VulnerabilityShape a sh:NodeShape ;
+    sh:targetClass rm:Vulnerability ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Label" ;
+        sh:description "Vulnerability must have at least one label."@en ;
+    ] ;
+    sh:property [
+        sh:path rdfs:comment ;
+        sh:minCount 0 ;
+        sh:datatype xsd:string ;
+        sh:name "Comment" ;
+        sh:description "Vulnerability can have optional comments."@en ;
+    ] .
+
+# Incident Shape: Validates instances of Incident class
+rm:IncidentShape a sh:NodeShape ;
+    sh:targetClass rm:Incident ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Label" ;
+        sh:description "Incident must have at least one label."@en ;
+    ] ;
+    sh:property [
+        sh:path rm:resultedInIncident ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Description" ;
+        sh:description "Incident can have an optional description."@en ;
+    ] .
+
+# RiskTreatment Shape: Validates instances of RiskTreatment class
+rm:RiskTreatmentShape a sh:NodeShape ;
+    sh:targetClass rm:RiskTreatment ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Label" ;
+        sh:description "Treatment must have at least one label."@en ;
+    ] ;
+    sh:property [
+        sh:path rdfs:comment ;
+        sh:minCount 0 ;
+        sh:maxCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Description" ;
+        sh:description "Treatment can have an optional description."@en ;
+    ] .
+
+# Person Shape: Validates instances of Person class
+rm:PersonShape a sh:NodeShape ;
+    sh:targetClass rm:Person ;
+    sh:property [
+        sh:path rdfs:label ;
+        sh:minCount 1 ;
+        sh:datatype xsd:string ;
+        sh:name "Name" ;
+        sh:description "Person must have at least one name."@en ;
+    ] .

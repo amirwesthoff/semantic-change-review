@@ -1,0 +1,93 @@
+@prefix rdf: <http://www.w3.org/1999/02/22-rdf-syntax-ns#> .
+@prefix rdfs: <http://www.w3.org/2000/01/rdf-schema#> .
+@prefix xsd: <http://www.w3.org/2001/XMLSchema#> .
+@prefix rm: <http://example.org/risk-management/> .
+@prefix ex: <http://example.org/data/> .
+
+# Sample Instance Data for Risk Management
+
+# People
+ex:person-alice a rm:Person ;
+    rdfs:label "Alice Johnson"@en ;
+    rdfs:comment "Risk Manager"@en .
+
+ex:person-bob a rm:Person ;
+    rdfs:label "Bob Smith"@en ;
+    rdfs:comment "Security Officer"@en .
+
+# Assets
+ex:asset-database a rm:Asset ;
+    rdfs:label "Customer Database"@en ;
+    rdfs:comment "Central database containing customer information"@en ;
+    rm:hasOwner ex:person-alice .
+
+ex:asset-system a rm:Asset ;
+    rdfs:label "Payment Processing System"@en ;
+    rdfs:comment "System for processing customer payments"@en ;
+    rm:hasOwner ex:person-bob .
+
+# Threats
+ex:threat-breach a rm:Threat ;
+    rdfs:label "Data Breach"@en ;
+    rdfs:comment "Unauthorized access to customer data"@en .
+
+ex:threat-outage a rm:Threat ;
+    rdfs:label "System Outage"@en ;
+    rdfs:comment "Unexpected system downtime"@en .
+
+# Vulnerabilities
+ex:vuln-weak-auth a rm:Vulnerability ;
+    rdfs:label "Weak Authentication"@en ;
+    rdfs:comment "Password policies do not meet current standards"@en .
+
+ex:vuln-unpatched a rm:Vulnerability ;
+    rdfs:label "Unpatched Systems"@en ;
+    rdfs:comment "Some systems not updated with security patches"@en .
+
+# Risks
+ex:risk-1 a rm:Risk ;
+    rdfs:label "Data Breach via Weak Authentication"@en ;
+    rm:hasOwner ex:person-alice ;
+    rm:hasThreat ex:threat-breach ;
+    rm:hasVulnerability ex:vuln-weak-auth ;
+    rm:affectsAsset ex:asset-database ;
+    rm:riskLevel 4 ;
+    rm:probability 0.6 ;
+    rm:impact 0.9 ;
+    rdfs:comment "High-probability risk with significant impact"@en .
+
+ex:risk-2 a rm:Risk ;
+    rdfs:label "Payment System Outage"@en ;
+    rm:hasOwner ex:person-bob ;
+    rm:hasThreat ex:threat-outage ;
+    rm:hasVulnerability ex:vuln-unpatched ;
+    rm:affectsAsset ex:asset-system ;
+    rm:riskLevel 3 ;
+    rm:probability 0.3 ;
+    rm:impact 0.8 .
+
+# Risk Treatments
+ex:treatment-auth a rm:Mitigation ;
+    rdfs:label "Strengthen Authentication"@en ;
+    rdfs:comment "Implement multi-factor authentication"@en .
+
+ex:treatment-patching a rm:Mitigation ;
+    rdfs:label "Regular Patching Program"@en ;
+    rdfs:comment "Establish systematic security patch management"@en .
+
+# Link risks to treatments
+ex:risk-1 rm:hasTreatment ex:treatment-auth .
+ex:risk-2 rm:hasTreatment ex:treatment-patching .
+
+# Incidents
+ex:incident-1 a rm:Incident ;
+    rdfs:label "Attempted Unauthorized Access"@en ;
+    rdfs:comment "An attempted breach was detected and blocked"@en ;
+    rm:resultedInIncident ex:risk-1 .
+
+# Engagements
+ex:engagement-1 a rm:Engagement ;
+    rdfs:label "Risk Assessment Meeting"@en ;
+    rdfs:comment "Quarterly risk assessment with stakeholders"@en ;
+    rm:communicatedVia ex:risk-1 ;
+    rm:communicatedVia ex:risk-2 .
