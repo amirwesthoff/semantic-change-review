@@ -758,14 +758,12 @@ def main():
                             provider = create_provider(config)
                             explainer = LLMExplainer(provider=provider)
                             
-                            # Prepare context from changes
+                            # Generate explanation from report data
                             explanation = explainer.explain(
-                                changes=st.session_state.changes,
-                                validation={
-                                    "before": st.session_state.before_validation,
-                                    "after": st.session_state.after_validation,
-                                },
-                                dependencies={}
+                                report_data=report_data,
+                                use_llm=True,
+                                include_validation=True,
+                                include_dependencies=False
                             )
                             
                             if explanation:
