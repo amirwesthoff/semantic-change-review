@@ -298,7 +298,8 @@ class LLMExplainer:
         report_data: Dict[str, Any],
         use_llm: bool = True,
         include_validation: bool = True,
-        include_dependencies: bool = False
+        include_dependencies: bool = False,
+        include_competency: bool = True
     ) -> str:
         """Generate explanation from report data.
         
@@ -307,6 +308,7 @@ class LLMExplainer:
             use_llm: If True and provider available, use LLM. Otherwise use templates.
             include_validation: Whether to include validation results in context
             include_dependencies: Whether to include dependency impact analysis
+            include_competency: Whether to include competency question results
             
         Returns:
             Business-readable explanation
@@ -316,7 +318,8 @@ class LLMExplainer:
                 return self._explain_with_llm(
                     report_data,
                     include_validation,
-                    include_dependencies
+                    include_dependencies,
+                    include_competency
                 )
             except Exception as e:
                 # Fallback to template if LLM fails
@@ -330,7 +333,8 @@ class LLMExplainer:
         self,
         report_data: Dict[str, Any],
         include_validation: bool,
-        include_dependencies: bool
+        include_dependencies: bool,
+        include_competency: bool = True
     ) -> str:
         """Generate explanation using LLM.
         
@@ -338,6 +342,7 @@ class LLMExplainer:
             report_data: Structured report data
             include_validation: Whether to include validation results
             include_dependencies: Whether to include dependency impact
+            include_competency: Whether to include competency questions
             
         Returns:
             LLM-generated explanation
@@ -345,7 +350,8 @@ class LLMExplainer:
         prompt = self.prompt_builder.build_explanation_prompt(
             report_data,
             include_validation=include_validation,
-            include_dependencies=include_dependencies
+            include_dependencies=include_dependencies,
+            include_competency=include_competency
         )
         
         response = self.provider.generate(prompt)

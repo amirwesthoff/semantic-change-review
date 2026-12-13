@@ -50,6 +50,15 @@ You ONLY interpret and explain the provided deterministic analysis."""
 ### Proposed Version
 {proposed_validation}"""
     
+    COMPETENCY_CONTEXT_TEMPLATE = """## Competency Question Validation
+
+### Semantic Integrity Assessment
+{competency_results}
+
+Competency validation checks whether the ontology maintains semantic integrity and
+supports the essential use cases it was designed to handle. Failing competency questions
+indicate potential impact on systems that rely on the ontology's semantic guarantees."""
+    
     DEPENDENCY_CONTEXT_TEMPLATE = """## Dependency Impact Analysis
 
 Affected by changes:
@@ -67,7 +76,8 @@ Concepts dependent on changes:
         self,
         report_data: Dict[str, Any],
         include_validation: bool = True,
-        include_dependencies: bool = False
+        include_dependencies: bool = False,
+        include_competency: bool = True
     ) -> str:
         """Build a complete prompt for generating explanations.
         
@@ -75,6 +85,7 @@ Concepts dependent on changes:
             report_data: Structured report data with changes, validation, classification
             include_validation: Whether to include validation results in context
             include_dependencies: Whether to include dependency impact analysis
+            include_competency: Whether to include competency question results
             
         Returns:
             Complete prompt ready for LLM
@@ -116,6 +127,17 @@ Concepts dependent on changes:
                     proposed_validation=proposed_val or "No results"
                 )
                 lines.append(val_context)
+                lines.append("\n")
+        
+        # Competency validation context (optional)
+        if include_competency:
+            comp_results = report_data.get("competency_results", {})
+            if comp_results:
+                comp_text = self._format_competency_results(comp_results)
+                comp_context = self.COMPETENCY_CONTEXT_TEMPLATE.format(
+                    competency_results=comp_text
+                )
+                lines.append(comp_context)
                 lines.append("\n")
         
         # Dependency context (optional)
@@ -191,6 +213,53 @@ Concepts dependent on changes:
             lines.append(f"- {test_name}: **{status}**")
         
         return "\n".join(lines)
+    
+    def _format_competency_results(self, comp_results: Dict[str, Any]) -> str:
+        """Format competency validation results for prompt.
+        
+        Args:
+            comp_results: Competency validation results dictionary with summary and details
+            
+        Returns:
+            Formatted competency validation status
+        """
+        if not comp_results:
+            return "No competency results available."
+        
+        lines = []
+        
+        # Add summary stats if available
+        summary = comp_results.get("summary", {})
+        if summary:
+            total = summary.get("total", 0)
+            passed = summary.get("passed", 0)
+            failed = summary.get("failed", 0)
+            pass_rate = summary.get("pass_rate", 0)
+            
+            lines.append(f"**Overall Result:** {passed}/{total} passed ({pass_rate:.1f}%)")
+            if failed > 0:
+                lines.append(f"**⚠️ Warning:** {failed} competency checks failed")
+            lines.append("")
+        
+        # Add details for failed questions
+        details = comp_results.get("details", [])
+        if details:
+            failed_questions = [d for d in details if not d.get("passed", False)]
+            if failed_questions:
+                lines.append("**Failed Competency Questions:**")
+                for question in failed_questions[:5]:  # Show top 5 failed
+                    desc = question.get("description", "Unknown")
+                    error = question.get("error")
+                    if error:
+                        lines.append(f"- {desc}: {error}")
+                    else:
+                        lines.append(f"- {desc}")
+                
+                if len(failed_questions) > 5:
+                    lines.append(f"- ... and {len(failed_questions) - 5} more failed questions")
+        
+        return "\n".join(lines) if lines else "No competency validation data available."
+    
     
     def _format_affected_concepts(self, dep_impact: Dict[str, Any]) -> str:
         """Format affected concepts from dependency impact.

@@ -23,6 +23,7 @@ sys.path.insert(0, str(Path(__file__).parent.parent / "src"))
 
 from semantic_review.comparison.detector import SemanticChangeDetector
 from semantic_review.validation.validator import RDFValidator, SHACLValidator, ComparisonValidator
+from semantic_review.validation.competency import CompetencyValidator, create_default_competency_questions
 from semantic_review.classification.classifier import ChangeClassifier
 from semantic_review.impact.dependency_analyzer import DependencyAnalyzer
 from semantic_review.reporting.report import ReportBuilder
@@ -615,12 +616,21 @@ def main():
                     before_validation = validator.validate_syntax(before_graph)
                     after_validation = validator.validate_syntax(after_graph)
                     
+                    # Validate competency questions on proposed version
+                    comp_validator = CompetencyValidator()
+                    questions = create_default_competency_questions("http://example.org/")
+                    comp_validator.add_questions(questions)
+                    competency_results = comp_validator.validate(after_graph)
+                    comp_summary = comp_validator.get_summary(competency_results)
+                    
                     # Store in session
                     st.session_state.changes = changes
                     st.session_state.before_validation = before_validation
                     st.session_state.after_validation = after_validation
                     st.session_state.before_graph = before_graph
                     st.session_state.after_graph = after_graph
+                    st.session_state.competency_results = competency_results
+                    st.session_state.comp_validator = comp_validator
                     
                     # Display results
                     render_changes_summary(changes)
@@ -771,6 +781,15 @@ def main():
                 }
             }
             
+            # Add competency results if available
+            if st.session_state.get("competency_results"):
+                competency_results = st.session_state.get("competency_results")
+                comp_validator = st.session_state.get("comp_validator")
+                report_data["competency_results"] = {
+                    "summary": comp_validator.get_summary(competency_results),
+                    "details": [r.to_dict() for r in competency_results]
+                }
+            
             st.info(f"📄 Report contains {len(report_data['changes'])} detected changes")
             
             # ============================================================
@@ -792,7 +811,8 @@ def main():
                                 report_data=report_data,
                                 use_llm=True,
                                 include_validation=True,
-                                include_dependencies=False
+                                include_dependencies=False,
+                                include_competency=bool(st.session_state.get("competency_results"))
                             )
                             
                             if explanation:

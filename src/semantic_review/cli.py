@@ -166,11 +166,19 @@ def compare_local(
                         "dependency_impact": dependency_impact
                     }
                     
+                    # Add competency results if available
+                    if competency_results:
+                        report_data["competency_results"] = {
+                            "summary": comp_validator.get_summary(competency_results),
+                            "details": [r.to_dict() for r in competency_results]
+                        }
+                    
                     explanation = explainer.explain(
                         report_data,
                         use_llm=True,
                         include_validation=True,
-                        include_dependencies=analyze_dependencies
+                        include_dependencies=analyze_dependencies,
+                        include_competency=bool(competency_results)
                     )
                     click.echo("Explanation generated successfully")
                 except Exception as e:
@@ -196,7 +204,18 @@ def compare_local(
                     }
                 }
                 
-                explanation = explainer.explain(report_data, use_llm=False)
+                # Add competency results if available
+                if competency_results:
+                    report_data["competency_results"] = {
+                        "summary": comp_validator.get_summary(competency_results),
+                        "details": [r.to_dict() for r in competency_results]
+                    }
+                
+                explanation = explainer.explain(
+                    report_data,
+                    use_llm=False,
+                    include_competency=bool(competency_results)
+                )
                 click.echo("Template-based explanation generated (configure .env for LLM)")
         
         # Display results
