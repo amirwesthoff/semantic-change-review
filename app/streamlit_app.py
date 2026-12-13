@@ -336,30 +336,34 @@ def render_validation_results(before_result, after_result):
     
     with col1:
         st.write("**Before (Baseline)**")
-        if before_result.is_valid:
-            st.success(f"Valid ({before_result.test_count} tests)")
+        is_valid = before_result.status == "passed"
+        if is_valid:
+            st.success(f"✓ Valid")
         else:
-            st.error(f"Invalid - {len(before_result.violations)} violations")
+            st.error(f"✗ {before_result.status.capitalize()}")
         
         with st.expander("Details"):
             st.json({
-                "is_valid": before_result.is_valid,
-                "test_count": before_result.test_count,
-                "violations": len(before_result.violations)
+                "test_name": before_result.test_name,
+                "status": before_result.status,
+                "description": before_result.description,
+                "details": before_result.details
             })
     
     with col2:
         st.write("**After (Proposed)**")
-        if after_result.is_valid:
-            st.success(f"Valid ({after_result.test_count} tests)")
+        is_valid = after_result.status == "passed"
+        if is_valid:
+            st.success(f"✓ Valid")
         else:
-            st.error(f"Invalid - {len(after_result.violations)} violations")
+            st.error(f"✗ {after_result.status.capitalize()}")
         
         with st.expander("Details"):
             st.json({
-                "is_valid": after_result.is_valid,
-                "test_count": after_result.test_count,
-                "violations": len(after_result.violations)
+                "test_name": after_result.test_name,
+                "status": after_result.status,
+                "description": after_result.description,
+                "details": after_result.details
             })
 
 # ============================================================================
