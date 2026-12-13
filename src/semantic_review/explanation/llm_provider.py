@@ -414,6 +414,25 @@ class LLMExplainer:
             else:
                 lines.append(f"All validation tests passed\n")
         
+        # Competency Question Validation
+        comp_results = report_data.get("competency_results")
+        if comp_results:
+            lines.append(f"\n### Competency Question Validation\n")
+            summary = comp_results.get("summary", {})
+            passed = summary.get("passed", 0)
+            total = summary.get("total", 0)
+            lines.append(f"**Overall Result:** {passed}/{total} passed ({100.0 * passed / total if total > 0 else 0:.1f}%)\n")
+            
+            if passed == total:
+                lines.append(f"\nAll semantic integrity checks passed. The proposed changes maintain complete semantic consistency with the original ontology.\n")
+            else:
+                failed_count = total - passed
+                lines.append(f"\n**Warning:** {failed_count} competency question(s) failed.\n")
+                details = comp_results.get("details", [])
+                for detail in details:
+                    if not detail.get("passed"):
+                        lines.append(f"- **{detail.get('question_text', 'Unknown Question')}**: {detail.get('error_message', 'No details available')}\n")
+        
         # Recommendations
         lines.append(f"\n### Recommendations\n")
         lines.append(f"1. Review all changes in the {list(by_category.keys())[0] if by_category else 'primary'} category\n")

@@ -635,6 +635,12 @@ def main():
                     # Display results
                     render_changes_summary(changes)
                     
+                    # Display competency validation results
+                    if competency_results:
+                        passed = sum(1 for r in competency_results if r.passed)
+                        total = len(competency_results)
+                        st.info(f"✓ Competency validation: {passed}/{total} passed")
+                    
                     st.divider()
                     render_changes_table(changes)
                     
