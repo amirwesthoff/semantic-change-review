@@ -544,6 +544,7 @@ def main():
                 st.session_state.after_path = after_path
                 st.session_state.before_files = before_files
                 st.session_state.after_files = after_files
+                st.success("✓ Analysis started! Processing your data...")
                 st.rerun()
             else:
                 st.error("Please provide input data")
@@ -622,26 +623,39 @@ def main():
                 with st.spinner("Classifying changes..."):
                     try:
                         classifier = get_classifier()
-                        classifications = {}
-                        for change in st.session_state.changes:
-                            classifications[change] = classifier.classify(change)
-                        
-                        st.session_state.classifications = classifications
-                        render_classification_results(classifications)
+                        if not st.session_state.changes:
+                            st.info("No changes to classify.")
+                        else:
+                            classifications = {}
+                            for idx, change in enumerate(st.session_state.changes):
+                                # Create a string representation of the change
+                                change_str = f"{change.change_type} on {change.affected_resource}"
+                                classifications[change_str] = classifier.classify(change)
+                            
+                            st.session_state.classifications = classifications
+                            render_classification_results(classifications)
                     except Exception as e:
                         st.error(f"Classification failed: {e}")
+                        st.write("Debug info:")
+                        st.write(f"Number of changes: {len(st.session_state.changes) if st.session_state.changes else 0}")
             
             # Dependency Analysis
             if st.button("🔗 Analyze Dependencies"):
                 with st.spinner("Analyzing dependencies..."):
                     try:
                         analyzer = get_dependency_analyzer()
-                        render_dependency_analysis(
-                            analyzer,
-                            st.session_state.before_graph
-                        )
+                        before_graph = st.session_state.get("before_graph")
+                        if before_graph is None:
+                            st.warning("No graph available. Run analysis in the Input tab first.")
+                        else:
+                            render_dependency_analysis(
+                                analyzer,
+                                before_graph
+                            )
                     except Exception as e:
                         st.error(f"Dependency analysis failed: {e}")
+                        st.write("Debug info:")
+                        st.write(f"Before graph available: {'before_graph' in st.session_state}")
     
     # ========================================================================
     # EXPORT TAB
