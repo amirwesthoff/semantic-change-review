@@ -439,11 +439,10 @@ def render_dependency_analysis(analyzer, graph):
 
 def render_export_options(report_data):
     """Render report export options."""
-    st.subheader("📥 Export Report")
     
     col1, col2, col3 = st.columns(3)
     
-    # JSON Export
+    # JSON Export - includes everything
     with col1:
         if st.button("📄 Export as JSON"):
             json_str = json.dumps(report_data, indent=2, default=str)
@@ -454,21 +453,44 @@ def render_export_options(report_data):
                 mime="application/json"
             )
     
-    # Markdown Export
+    # Markdown Export - human-readable with all details
     with col2:
         if st.button("📝 Export as Markdown"):
-            # Build markdown report
+            # Build comprehensive markdown report
             md_lines = [
-                "# Semantic Change Review Report\n",
-                f"## Summary\n",
-                f"- Total Changes: {len(report_data.get('changes', []))}\n",
-                f"- Review Status: {report_data.get('review_status', 'pending')}\n",
+                "# Semantic Change Review Report\n\n",
+                "## Summary\n",
+                f"- **Total Changes:** {len(report_data.get('changes', []))}\n",
+                f"- **Analysis Timestamp:** {report_data.get('summary', {}).get('analysis_timestamp', 'N/A')}\n\n",
             ]
             
+            # Add validation results if available
+            if "validation" in report_data:
+                md_lines.append("## Validation Results\n")
+                val = report_data["validation"]
+                md_lines.append(f"- **Before Status:** {val.get('before_status', 'N/A')}\n")
+                md_lines.append(f"- **After Status:** {val.get('after_status', 'N/A')}\n\n")
+            
+            # Add explanation if available
+            if "explanation" in report_data:
+                md_lines.append("## LLM-Generated Explanation\n\n")
+                md_lines.append(report_data["explanation"])
+                md_lines.append("\n\n")
+            
+            # Add changes
             if "changes" in report_data:
-                md_lines.append("\n## Changes\n")
-                for change in report_data["changes"][:10]:  # First 10
-                    md_lines.append(f"- {change.get('type', 'unknown')}: {change.get('subject', 'N/A')}\n")
+                md_lines.append("## Changes Detail\n\n")
+                for idx, change in enumerate(report_data["changes"][:20], 1):  # First 20
+                    md_lines.append(f"### Change {idx}\n")
+                    md_lines.append(f"- **Type:** {change.get('type', 'unknown')}\n")
+                    md_lines.append(f"- **Category:** {change.get('category', 'unknown')}\n")
+                    md_lines.append(f"- **Resource:** {change.get('resource', 'N/A')}\n")
+                    md_lines.append(f"- **Predicate:** {change.get('predicate', 'N/A')}\n")
+                    md_lines.append(f"- **Previous Value:** {change.get('previous_value', 'N/A')}\n")
+                    md_lines.append(f"- **Proposed Value:** {change.get('proposed_value', 'N/A')}\n\n")
+                
+                if len(report_data["changes"]) > 20:
+                    md_lines.append(f"*And {len(report_data['changes']) - 20} more changes...*\n")
             
             md_str = "".join(md_lines)
             st.download_button(
@@ -481,11 +503,17 @@ def render_export_options(report_data):
     # CSV Export (changes only)
     with col3:
         if st.button("📊 Export as CSV"):
-            csv_lines = ["Type,Category,Subject,Predicate\n"]
+            csv_lines = ["Type,Category,Resource,Predicate,PreviousValue,ProposedValue\n"]
             for change in report_data.get('changes', [])[:100]:
+                # Escape quotes in values
+                resource = str(change.get('resource', '')).replace('"', '""')
+                predicate = str(change.get('predicate', '')).replace('"', '""')
+                prev_val = str(change.get('previous_value', '')).replace('"', '""')
+                prop_val = str(change.get('proposed_value', '')).replace('"', '""')
+                
                 csv_lines.append(
                     f"{change.get('type', '')},{change.get('category', '')},"
-                    f"{change.get('subject', '')},{change.get('predicate', '')}\n"
+                    f'"{resource}","{predicate}","{prev_val}","{prop_val}"\n'
                 )
             csv_str = "".join(csv_lines)
             st.download_button(
@@ -736,17 +764,18 @@ def main():
                     for c in st.session_state.changes
                 ],
                 "validation": {
-                    "before_valid": st.session_state.before_validation.test_name if st.session_state.get("before_validation") else None,
-                    "after_valid": st.session_state.after_validation.test_name if st.session_state.get("after_validation") else None,
+                    "before_status": st.session_state.before_validation.status if st.session_state.get("before_validation") else None,
+                    "before_description": st.session_state.before_validation.description if st.session_state.get("before_validation") else None,
+                    "after_status": st.session_state.after_validation.status if st.session_state.get("after_validation") else None,
+                    "after_description": st.session_state.after_validation.description if st.session_state.get("after_validation") else None,
                 }
             }
             
             st.info(f"📄 Report contains {len(report_data['changes'])} detected changes")
             
-            # Export buttons
-            render_export_options(report_data)
-            
-            # LLM Explanation option
+            # ============================================================
+            # LLM Explanation - BEFORE export buttons
+            # ============================================================
             st.divider()
             st.subheader("💡 Generate LLM Explanation")
             
@@ -770,13 +799,20 @@ def main():
                                 st.success("Explanation generated:")
                                 st.markdown(explanation)
                                 
-                                # Add to export
+                                # Add to report for export
                                 report_data["explanation"] = explanation
                         else:
                             st.warning("LLM not configured. Set LLM_PROVIDER and LLM_MODEL in .env to enable.")
                     except Exception as e:
                         st.warning(f"Could not generate LLM explanation: {e}")
                         st.info("Continuing with standard report export...")
+            
+            # ============================================================
+            # Export buttons - AFTER LLM explanation
+            # ============================================================
+            st.divider()
+            st.subheader("📥 Export Report")
+            render_export_options(report_data)
 
 if __name__ == "__main__":
     main()
