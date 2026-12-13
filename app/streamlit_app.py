@@ -688,7 +688,7 @@ def main():
                 with st.spinner("Generating explanation..."):
                     try:
                         config = LLMConfig.from_env()
-                        if config.provider:
+                        if config and config.provider:
                             provider = create_provider(config)
                             explainer = LLMExplainer(provider=provider)
                             
@@ -709,7 +709,7 @@ def main():
                                 # Add to export
                                 report_data["explanation"] = explanation
                         else:
-                            st.warning("LLM not configured. Set LLM_PROVIDER in .env to enable.")
+                            st.warning("LLM not configured. Set LLM_PROVIDER and LLM_MODEL in .env to enable.")
                     except Exception as e:
                         st.warning(f"Could not generate LLM explanation: {e}")
                         st.info("Continuing with standard report export...")
