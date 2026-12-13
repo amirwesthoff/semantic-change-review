@@ -631,18 +631,35 @@ def main():
                         if not st.session_state.changes:
                             st.info("No changes to classify.")
                         else:
-                            classifications = {}
-                            for idx, change in enumerate(st.session_state.changes):
-                                # Create a string representation of the change
-                                change_str = f"{change.change_type} on {change.affected_resource}"
-                                classifications[change_str] = classifier.classify(change)
+                            # Classify all changes together (classifier expects a list)
+                            classification_result = classifier.classify(st.session_state.changes)
                             
-                            st.session_state.classifications = classifications
-                            render_classification_results(classifications)
+                            # Store result
+                            st.session_state.classification_result = classification_result
+                            
+                            # Display result
+                            st.success("Classification complete!")
+                            st.subheader("🏷️ Overall Classification")
+                            col1, col2, col3 = st.columns(3)
+                            with col1:
+                                st.metric("Classification", classification_result.classification.value)
+                            with col2:
+                                st.metric("Priority", classification_result.priority)
+                            with col3:
+                                st.metric("Requires Approval", "Yes" if classification_result.requires_approval else "No")
+                            
+                            with st.expander("View Details"):
+                                st.write(f"**Rationale:** {classification_result.rationale}")
+                                if classification_result.affected_areas:
+                                    st.write(f"**Affected Areas:** {', '.join(classification_result.affected_areas)}")
+                                if classification_result.recommendations:
+                                    st.write("**Recommendations:**")
+                                    for rec in classification_result.recommendations:
+                                        st.write(f"- {rec}")
                     except Exception as e:
                         st.error(f"Classification failed: {e}")
-                        st.write("Debug info:")
-                        st.write(f"Number of changes: {len(st.session_state.changes) if st.session_state.changes else 0}")
+                        import traceback
+                        st.write(traceback.format_exc())
             
             # Dependency Analysis
             if st.button("🔗 Analyze Dependencies"):
@@ -653,14 +670,38 @@ def main():
                         if before_graph is None:
                             st.warning("No graph available. Run analysis in the Input tab first.")
                         else:
-                            render_dependency_analysis(
-                                analyzer,
-                                before_graph
-                            )
+                            # Analyze dependencies
+                            dep_graph = analyzer.analyze_dependencies(before_graph)
+                            
+                            st.success("Dependency analysis complete!")
+                            st.subheader("🔗 Dependency Analysis Results")
+                            
+                            col1, col2, col3 = st.columns(3)
+                            with col1:
+                                st.metric("Total Concepts", len(dep_graph.concepts))
+                            with col2:
+                                st.metric("Dependencies Found", len(dep_graph.dependencies))
+                            with col3:
+                                st.metric("Dependency Types", len(set(d.dependency_type for d in dep_graph.dependencies)))
+                            
+                            with st.expander("View Dependency Details"):
+                                # Show summary by type
+                                by_type = {}
+                                for dep in dep_graph.dependencies:
+                                    if dep.dependency_type not in by_type:
+                                        by_type[dep.dependency_type] = []
+                                    by_type[dep.dependency_type].append(dep)
+                                
+                                for dep_type, deps in sorted(by_type.items()):
+                                    st.write(f"**{dep_type.upper()}** ({len(deps)} relationships)")
+                                    dep_data = [d.to_dict() for d in deps[:10]]  # Show first 10
+                                    st.json(dep_data)
+                                    if len(deps) > 10:
+                                        st.info(f"Showing 10 of {len(deps)} {dep_type} dependencies")
                     except Exception as e:
                         st.error(f"Dependency analysis failed: {e}")
-                        st.write("Debug info:")
-                        st.write(f"Before graph available: {'before_graph' in st.session_state}")
+                        import traceback
+                        st.write(traceback.format_exc())
     
     # ========================================================================
     # EXPORT TAB
