@@ -544,7 +544,7 @@ def main():
                 st.session_state.after_path = after_path
                 st.session_state.before_files = before_files
                 st.session_state.after_files = after_files
-                st.success("✓ Analysis started! Processing your data...")
+                st.session_state.analysis_started = True
                 st.rerun()
             else:
                 st.error("Please provide input data")
@@ -558,6 +558,11 @@ def main():
         if "analysis_requested" not in st.session_state or not st.session_state.analysis_requested:
             st.info("👈 Use the Input tab to select files and run analysis")
         else:
+            # Show confirmation if analysis just started
+            if st.session_state.get("analysis_started"):
+                st.success("✓ Analysis started! Processing your data...")
+                st.session_state.analysis_started = False
+            
             with st.spinner("Running analysis..."):
                 try:
                     # Load graphs
