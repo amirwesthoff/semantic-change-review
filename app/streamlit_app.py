@@ -23,7 +23,7 @@ from semantic_review.classification.classifier import ChangeClassifier
 from semantic_review.impact.dependency_analyzer import DependencyAnalyzer
 from semantic_review.reporting.report import ReportBuilder
 from semantic_review.explanation.llm_provider import LLMExplainer, LLMConfig, create_provider
-from semantic_review.utils.rdf_utils import load_graphs_from_directory, load_graph_from_file
+from semantic_review.utils.rdf_utils import load_graphs_from_directory, load_graph
 from semantic_review.utils.git_utils import compare_git_revisions
 
 # Configure Streamlit
